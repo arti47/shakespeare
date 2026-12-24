@@ -26,6 +26,7 @@ No framework, no npm deps. Node 20 only for `tools/build.js`.
 | `update.js` | Registers root `sw.js`, update checks, "Folio updated" toast. | Hand-edit |
 | `manifest.webmanifest`, icons | Single app manifest, scope `./`. | Rarely |
 | `tools/build.js` | Generates play pages, search index, `sw.js`, `version.json`. | Hand-edit |
+| `tools/kindle/` | Kindle edition: `build.js` (all 36 plays → one EPUB 3 in Folio order: speech ¶ pop-ups of modern English, scene openers, Argument, glossary, modern crib; `FOLIO` order must match `PLAYS`), `covers.js` (Playwright: Library cloth covers + book cover from `cover-art.jpg`), `folio.css`, embedded `fonts/` (TTF of the app fonts), `cover-fonts/`. Output in `tools/kindle/out/` (ignored). See `tools/kindle/README.md`. Not precached. A new play needs its id in `FOLIO`. | Hand-edit |
 | `tools/newplay/` | Content pipeline for a new play: `parse.js` (Gutenberg → speeches), `dump.js`, `merge.js` (modern English batches), `assemble.js` (validate + write `play.js`), `template.js` (shipped play → work folder), `evidence.js` (4.8: drafts `EX.ev` evidence speeches). How-to and data shapes: `tools/newplay/README.md`. Not precached, not deployed as app files. | Hand-edit |
 | `sw.js` | **Generated.** Service worker, cache `folio-<build>`, cache-first (4.55): every precached file (`F`) is served from the cache, never revalidated; a deploy changes `sw.js`, its install copies files whose hash (`H`, sha256 prefix per file, stored in the cache as `__folio-hashes`) is unchanged from the old cache and fetches only the rest, then `update.js` shows the toast. | Never by hand |
 | `version.json` | **Generated** `build` hash (+ `version`, see Versioning). | `build`: never by hand |
@@ -58,7 +59,8 @@ First Folio plays only (see Folio genres). Content steps, commands and data shap
 6. `node tools/newplay/assemble.js <wip>` → `validation errors: 0`, writes `<slug>/play.js`.
 7. `index.html`: add the play to `PLAYS` (append; `id`, `prefix`, `group` = Folio genre, title fields: copy a neighbour), its id to the launch-redirect list `ok=[…]` (~line 18, same order as `PLAYS`; `build.js` fails if they differ), and its id into `CHRON` in composition order (Oxford chronology), and its cover to `COVER` and its motif to `M` in `covers.js` (colour, enamel colour, emblem, pattern motif; check it on a contact sheet beside its genre neighbours). No per-play `sw.js`.
 8. `node tools/build.js`; README play list; `CHANGELOG.md` minor bump (one Added line: text, speech count, glossary size, Study set, tracker, chart, CHRON position, guide checked); CLAUDE.md slug/prefix list above.
-9. Tests (Testing before merge), PR, squash-merge on green CI.
+9. Add the play's id to `FOLIO` in `tools/kindle/build.js` (Folio order).
+10. Tests (Testing before merge), PR, squash-merge on green CI.
 
 Parallel play threads: whichever merges second takes the next minor version.
 
