@@ -27,6 +27,8 @@ for(const p of PLAYS)if(!all.includes(p.id))throw new Error("PLAYS id missing fr
 
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const title=w=>String(w||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(/(.) (Of|And|The) /g,(m,a,b)=>a+" "+b.toLowerCase()+" ");
+/* CFG titles may hold markup (A&C h1 has a <span>): plain text for the book */
+const plain=s=>String(s||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 const ROM=["","I","II","III","IV","V","VI","VII","VIII","IX","X"];
 const fromRoman=r=>{const v={I:1,V:5,X:10,L:50};let n=0;for(let i=0;i<r.length;i++){const a=v[r[i]],b=v[r[i+1]]||0;n+=a<b?-a:a}return n};
 const letters=s=>String(s).toLowerCase().replace(/[^a-z]/g,"");
@@ -49,7 +51,7 @@ function inline(t,gl){
 }
 
 function buildPlay(n,id){
-  const P=loadPlay(id),meta=PBY[id],C=P.CFG,S=P.STUDY||{},EX=P.EX||{},PARTS=P.PARTS||{};
+  const P=loadPlay(id),meta=PBY[id],C=Object.fromEntries(Object.entries(P.CFG).map(([k,v])=>[k,typeof v==="string"?plain(v):v])),S=P.STUDY||{},EX=P.EX||{},PARTS=P.PARTS||{};
   const pre="p"+String(n).padStart(2,"0");
   /* scenes */
   const scenes=[];let cur=null;
