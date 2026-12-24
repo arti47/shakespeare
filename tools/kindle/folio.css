@@ -1,6 +1,7 @@
 /* Kindle edition styles. Sizes in em so the reader's font size and margins rule; Crimson Pro text, IM Fell for display. */
 @font-face{font-family:"Crimson Pro";font-style:normal;font-weight:normal;src:url(fonts/CrimsonPro-Regular.ttf)}
 @font-face{font-family:"Crimson Pro";font-style:italic;font-weight:normal;src:url(fonts/CrimsonPro-Italic.ttf)}
+@font-face{font-family:"Crimson Pro";font-style:normal;font-weight:bold;src:url(fonts/CrimsonPro-SemiBold.ttf)}
 @font-face{font-family:"IM Fell English";font-style:normal;font-weight:normal;src:url(fonts/IMFellEnglish-Regular.ttf)}
 @font-face{font-family:"IM Fell English";font-style:italic;font-weight:normal;src:url(fonts/IMFellEnglish-Italic.ttf)}
 @font-face{font-family:"IM Fell English SC";font-style:normal;font-weight:normal;src:url(fonts/IMFellEnglishSC-Regular.ttf)}
@@ -19,12 +20,10 @@ a{text-decoration:none;color:inherit}
 
 /* book title page */
 .btitle{text-align:center;margin-top:18%}
-.btitle .bpre{font-family:"IM Fell English",serif;font-size:1.3em;letter-spacing:.08em}
-.btitle h1{font-size:2.6em;margin:.1em 0;letter-spacing:.04em}
+.btitle h1{font-family:"IM Fell English SC",serif;font-size:2.6em;margin:.1em 0;letter-spacing:.12em}
 .btitle .bsub{font-family:"IM Fell English",serif;font-style:italic;font-size:1.3em}
-.btitle .bmid{font-family:"IM Fell English",serif;font-size:.95em;margin-top:2em}
-.btitle .bmod{font-family:"IM Fell English SC",serif;font-size:1.1em;margin-top:3em;letter-spacing:.05em}
-.btitle .bfoot{font-size:.85em;margin-top:.5em}
+.btitle .bmid{font-style:italic;font-size:.95em;margin-top:3em}
+.btitle .bmod{font-family:"IM Fell English SC",serif;font-size:1.1em;letter-spacing:.08em}
 
 .howto h2,.contents h2{font-size:1.6em;margin:1em 0 1em}
 .howto p{margin:.6em 0}
@@ -81,8 +80,8 @@ a{text-decoration:none;color:inherit}
 .wl{list-style:none;margin:0;font-size:.95em}
 .wl li p{margin:.15em 0}
 .crib ol{list-style:none;margin:0}
-.cr{margin:0 0 .8em}
+.cr{margin:0 0 .55em}
 .cr p{margin:.15em 0}
-.crw{font-family:"IM Fell English SC",serif;letter-spacing:.04em}
+.crw{font-family:"IM Fell English SC",serif;letter-spacing:.04em;margin-right:.3em}
 .crk{font-style:italic;font-size:.92em}
-.back{font-size:.85em;text-align:right}
+.back{font-size:.8em;text-align:right;margin:0}

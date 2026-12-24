@@ -71,7 +71,7 @@ ${coverImg?`<div class="plcov"><img src="${coverImg}" alt="${esc(meta.title)}"/>
 <h1 id="${pre}">${esc(C.h1||meta.title)}</h1>
 ${C.post?`<p class="tpost">${esc(C.post)}</p>`:""}
 <p class="trule">❦</p>
-<p class="tmeta">${esc(meta.group.replace(/s$/,"y").replace(/ies?y$/,"y").replace("Comedy","Comedy").replace("Historiy","History"))} · ${esc(meta.year||"")}</p>
+<p class="tmeta">${esc(meta.kind||"")} · ${esc(meta.year||"")}</p>
 <p class="blurb">${esc(meta.blurb||"")}</p>
 </section>
 <section class="cast">
@@ -115,7 +115,7 @@ ${Object.entries(groups).map(([g,cs])=>`<h3>${esc(g)}</h3>${cs.map(c=>`<p class=
         return `<p class="l${song?" song":""}${mark.has(j)?" kq":""}">${mark.has(j)&&!mark.has(j-1)?'<span class="kqm">❦ </span>':""}${h}${j===L.length-1?" "+ref:""}</p>`}).join("");
       const pt=PARTS[it.id];
       const mod=pt&&pt.length?pt.map(x=>`<p>${esc(x[2])}</p>`).join(""):`<p>${esc(it.m||"")}</p>`;
-      crib.push(`<li class="cr" id="${mid}" epub:type="endnote"><p class="crw">${esc(title(it.who))}</p>${mod}${kq.map(q=>`<p class="crk">❦ Key quote. ${esc(q.note||"")}${EX.why&&EX.why[(P.QUOTES.quotes||[]).indexOf(q)]?" "+esc(EX.why[(P.QUOTES.quotes||[]).indexOf(q)]):""}</p>`).join("")}<p class="back"><a href="#r${mid}">‹ back to the play</a></p></li>`);
+      crib.push(`<li class="cr" id="${mid}" epub:type="endnote">${mod.replace("<p>",`<p><span class="crw">${esc(title(it.who))}</span> `)}${kq.map(q=>`<p class="crk">❦ Key quote. ${esc(q.note||"")}${EX.why&&EX.why[(P.QUOTES.quotes||[]).indexOf(q)]?" "+esc(EX.why[(P.QUOTES.quotes||[]).indexOf(q)]):""}</p>`).join("")}<p class="back"><a href="#r${mid}">‹ back</a></p></li>`);
       return `<div class="sp" id="s${it.id}"><p class="who">${esc(title(it.who))}</p>${txt}</div>`}).join("\n");
     files.push({name:sf,title:`${meta.title}: ${sName(s)}`,body:`
 <section class="scene" epub:type="chapter">
@@ -151,20 +151,19 @@ const page=(t,body)=>`<?xml version="1.0" encoding="utf-8"?>
 <body>${body}</body></html>`;
 
 const CSS=fs.readFileSync(path.join(HERE,"folio.css"),"utf8");
-const FONTS=["CrimsonPro-Regular","CrimsonPro-Italic","IMFellEnglish-Regular","IMFellEnglish-Italic","IMFellEnglishSC-Regular"];
+const FONTS=["CrimsonPro-Regular","CrimsonPro-SemiBold","CrimsonPro-Italic","IMFellEnglish-Regular","IMFellEnglish-Italic","IMFellEnglishSC-Regular"];
 
 function main(){
   const files=[],navTop=[];let total=0,n=0;
   const front=[
    {name:"titlepage.xhtml",title:"Title page",body:`<section class="btitle" epub:type="titlepage">
-<p class="bpre">Mr. William</p><h1>Shakespeare's</h1><p class="bsub">Comedies, Histories, &amp; Tragedies</p>
+<h1>Shakespeare</h1><p class="bsub">The Complete Plays</p>
 <p class="trule">❦</p>
-<p class="bmid">Published according to the True Originall Copies, 1623</p>
-<p class="bmod">with Modern English for every speech</p>
-<p class="bfoot">The Folio edition · thirty-six plays</p></section>`},
+<p class="bmod">with Modern English</p>
+<p class="bmid">The thirty-six plays of the First Folio, 1623:<br/>Comedies, Histories and Tragedies</p></section>`},
    {name:"howto.xhtml",title:"How to read this edition",body:`<section class="howto" epub:type="preface"><h2>How to read this edition</h2>
 <p>Each play follows the 1623 First Folio's order: fourteen Comedies, ten Histories and twelve Tragedies. The text is the original; the modern English is one tap away.</p>
-<p><b>¶ after a speech.</b> Tap it to see that speech in modern English. Long speeches come in short parts. Tap outside the pop-up, or <i>‹ back to the play</i>, to return.</p>
+<p><b>¶ after a speech.</b> Tap it to see that speech in modern English. Long speeches come in short parts. Tap outside the pop-up, or <i>‹ back</i>, to return.</p>
 <p><b>Underlined words.</b> Tap for a short gloss of an old word, given the first time it is used in each scene.</p>
 <p class="kq"><span class="kqm">❦ </span>Key quotes are set in bold with a fleuron. The pop-up after the speech says why the line matters.</p>
 <p><b>Before you read.</b> Each scene opens with a question to read for, who is on stage, the setting and the story so far. Nothing in it gives away the scene ahead.</p>
@@ -193,9 +192,9 @@ function main(){
 <body><nav epub:type="toc" id="toc"><h2>Contents</h2>${navList([{label:"How to read this edition",href:"howto.xhtml"},...navTop],0)}</nav>
 <nav epub:type="landmarks" hidden=""><ol><li><a epub:type="cover" href="cover.xhtml">Cover</a></li><li><a epub:type="toc" href="contents.xhtml">Contents</a></li><li><a epub:type="bodymatter" href="${navTop[0].kids[0].href}">Begin reading</a></li></ol></nav></body></html>`;
   /* NCX for older readers */
-  let po=0;const ncxPts=(xs)=>xs.map(x=>{po++;return `<navPoint id="n${po}" playOrder="${po}"><navLabel><text>${esc(x.label)}</text></navLabel><content src="${x.href}"/>${x.kids?ncxPts(x.kids):""}</navPoint>`}).join("");
+  let po=0,pn=0;const PO={};const ncxPts=(xs)=>xs.map(x=>{pn++;if(!PO[x.href])PO[x.href]=++po;return `<navPoint id="n${pn}" playOrder="${PO[x.href]}"><navLabel><text>${esc(x.label)}</text></navLabel><content src="${x.href}"/>${x.kids?ncxPts(x.kids):""}</navPoint>`}).join("");
   const uid="urn:uuid:"+(()=>{const h=crypto.createHash("sha1").update("shakespeare-folio-kindle").digest("hex");return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`})();
-  const ncx=`<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="4"/></head><docTitle><text>Shakespeare's Comedies, Histories, &amp; Tragedies</text></docTitle><navMap>${ncxPts([{label:"How to read this edition",href:"howto.xhtml"},...navTop])}</navMap></ncx>`;
+  const ncx=`<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="4"/></head><docTitle><text>Shakespeare: The Complete Plays</text></docTitle><navMap>${ncxPts([{label:"How to read this edition",href:"howto.xhtml"},...navTop])}</navMap></ncx>`;
   /* cover */
   const bookCover=["cover.jpg","cover.png"].map(f=>path.join(HERE,f)).find(f=>fs.existsSync(f))||[path.join(HERE,"out","covers","book.jpg")].find(f=>fs.existsSync(f));
   const media=[];
@@ -211,9 +210,9 @@ function main(){
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="en">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="uid">${uid}</dc:identifier>
-<dc:title id="t">Shakespeare's Comedies, Histories, &amp; Tragedies</dc:title>
+<dc:title id="t">Shakespeare: The Complete Plays</dc:title>
 <meta refines="#t" property="title-type">main</meta>
-<dc:title id="st">The Folio edition, with Modern English</dc:title>
+<dc:title id="st">with Modern English</dc:title>
 <meta refines="#st" property="title-type">subtitle</meta>
 <dc:creator id="au">William Shakespeare</dc:creator><meta refines="#au" property="role" scheme="marc:relators">aut</meta>
 <dc:contributor>Shakespeare Folio</dc:contributor>
