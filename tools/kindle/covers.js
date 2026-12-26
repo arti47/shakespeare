@@ -40,14 +40,21 @@ const STYLES={
       await pg.locator("#kcov .cover").screenshot({path:path.join(OUT,id+".jpg"),type:"jpeg",quality:90})}
     console.log("play covers:",ids.length);await pg.close()}
   /* 2. book cover: the art plus type set here (STYLE picks a layout; --styles a,b,c renders book-<k>.jpg for each) */
-  const art=["cover-art.png","cover-art.jpg","cover-art.jpeg"].map(f=>path.join(HERE,f)).find(f=>fs.existsSync(f));
-  if(art){const pg=await br.newPage({viewport:{width:1600,height:2560},deviceScaleFactor:1});
+  const jobs=[];
+  const art0=["cover-art.png","cover-art.jpg","cover-art.jpeg"].map(f=>path.join(HERE,f)).find(f=>fs.existsSync(f));
+  if(art0)jobs.push({art:art0,au:"SHAKESPEARE",sub:"The Complete Plays",n:"All thirty-six plays of the First Folio",out:"book"});
+  /* single-play books: art/<slug>.jpg -> out/covers/<slug>-book.jpg */
+  const plain=t=>String(t||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+  for(const f of fs.existsSync(path.join(HERE,"art"))?fs.readdirSync(path.join(HERE,"art")):[]){const id=f.replace(/\.(jpe?g|png)$/,"");if(id===f||!fs.existsSync(path.join(ROOT,id,"play.js")))continue;
+    const C=new Function(fs.readFileSync(path.join(ROOT,id,"play.js"),"utf8")+";return CFG")();
+    jobs.push({art:path.join(HERE,"art",f),pre:plain(C.pre)||"William",au:plain(C.h1||C.title).toUpperCase(),sub:"William Shakespeare",n:"From the First Folio of 1623",out:id+"-book",solo:1})}
+  for(const J of jobs){const art=J.art;const pg=await br.newPage({viewport:{width:1600,height:2560},deviceScaleFactor:1});
     const b64=fs.readFileSync(art).toString("base64"),ext=path.extname(art).slice(1).replace("jpg","jpeg");
     const font=f=>"data:font/ttf;base64,"+fs.readFileSync(path.join(HERE,"cover-fonts",f)).toString("base64");
     const ff=f=>"data:font/ttf;base64,"+fs.readFileSync(path.join(HERE,"fonts",f)).toString("base64");
     const wanted=(process.argv.includes("--styles")?process.argv[process.argv.indexOf("--styles")+1]:"").split(",").filter(Boolean);
     const list=wanted.length?wanted:[STYLE];
-    for(const k of list){const st=STYLES[k];if(!st)throw new Error("no cover style "+k);
+    for(const k of list){const st=STYLES[k];const pre=J.solo?J.pre:st.pre;if(!st)throw new Error("no cover style "+k);
       await pg.setContent(`<!doctype html><html><head><style>
 @font-face{font-family:CSC;src:url(${font("CormorantSC-SemiBold.ttf")})}
 @font-face{font-family:CGI;font-style:italic;src:url(${font("CormorantGaramond-Italic.ttf")})}
@@ -71,12 +78,12 @@ html,body{margin:0;width:1600px;height:2560px;overflow:hidden;background:#0b1426
 .fr{position:absolute;inset:44px;border:2px solid #e3bc6388;outline:1px solid #e3bc6355;outline-offset:-14px}
 ${st.css}
 </style></head><body><div class="art"></div><div class="top"></div><div class="bot"></div>${st.frame===false?"":'<div class="fr"></div>'}
-<div class="t">${st.pre?`<div class="pre">${st.pre}</div>`:""}<div class="au gold">SHAKESPEARE</div><div class="rule"><i></i><b>❦</b><i></i></div><div class="sub">The Complete Plays</div></div>
-<div class="f"><div class="me">${st.me||"WITH MODERN ENGLISH"}</div><div class="n">All thirty-six plays of the First Folio</div></div></body></html>`);
+<div class="t">${pre?`<div class="pre">${pre}</div>`:""}<div class="au gold">${J.au}</div><div class="rule"><i></i><b>❦</b><i></i></div><div class="sub">${J.sub}</div></div>
+<div class="f"><div class="me">${st.me||"WITH MODERN ENGLISH"}</div><div class="n">${J.n}</div></div></body></html>`);
       await pg.evaluate(async w=>{await document.fonts.ready;const a=document.querySelector('.au');let z=parseFloat(getComputedStyle(a).fontSize);while(a.getBoundingClientRect().width>w&&z>80){z-=2;a.style.fontSize=z+'px'}},st.w||1340);
-      const f=list.length>1||wanted.length?`book-${k}.jpg`:"book.jpg";
+      const f=list.length>1||wanted.length?`${J.out}-${k}.jpg`:`${J.out}.jpg`;
       await pg.screenshot({path:path.join(OUT,f),type:"jpeg",quality:92});console.log("book cover",f)}
     await pg.close()}
-  else console.warn("no tools/kindle/cover-art.(png|jpg): book cover skipped");
+  if(!jobs.length)console.warn("no tools/kindle/cover-art.(png|jpg) or art/<slug>.jpg: book covers skipped");
   await br.close();srv.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -203,7 +203,7 @@ function main(){
   const uid="urn:uuid:"+(()=>{const h=crypto.createHash("sha1").update("shakespeare-folio-kindle"+(SOLO?"-"+SOLO:"")).digest("hex");return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`})();
   const ncx=`<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="4"/></head><docTitle><text>${SOLO?esc(BT):"Shakespeare: The Complete Plays"}</text></docTitle><navMap>${ncxPts([{label:"How to read this edition",href:"howto.xhtml"},...navTop])}</navMap></ncx>`;
   /* cover */
-  const bookCover=SOLO?[path.join(HERE,"out","covers",SOLO+".jpg")].find(f=>fs.existsSync(f)):["cover.jpg","cover.png"].map(f=>path.join(HERE,f)).find(f=>fs.existsSync(f))||[path.join(HERE,"out","covers","book.jpg")].find(f=>fs.existsSync(f));
+  const bookCover=SOLO?[path.join(HERE,"out","covers",SOLO+"-book.jpg"),path.join(HERE,"out","covers",SOLO+".jpg")].find(f=>fs.existsSync(f)):["cover.jpg","cover.png"].map(f=>path.join(HERE,f)).find(f=>fs.existsSync(f))||[path.join(HERE,"out","covers","book.jpg")].find(f=>fs.existsSync(f));
   const media=[];
   if(bookCover){const ext=path.extname(bookCover).slice(1);media.push({id:"cover-image",href:"cover."+ext,type:ext==="png"?"image/png":"image/jpeg",data:fs.readFileSync(bookCover),props:"cover-image"});
     files.unshift({name:"cover.xhtml",title:"Cover",body:`<div class="bcov"><img src="cover.${ext}" alt="Cover"/></div>`,props:null,cover:true})}
