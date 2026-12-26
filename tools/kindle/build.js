@@ -8,8 +8,10 @@
 const fs=require("fs"),path=require("path"),zlib=require("zlib"),crypto=require("crypto");
 const ROOT=path.resolve(__dirname,"../.."),HERE=__dirname;
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
-const OUT=path.resolve(arg("--out")||path.join(HERE,"out","shakespeare-folio.epub"));
-const ONLY=(arg("--only")||"").split(",").filter(Boolean);
+/* --play <slug>: a book of one play (its cloth cover, its own title), else the complete edition */
+const SOLO=arg("--play");
+const OUT=path.resolve(arg("--out")||path.join(HERE,"out",SOLO?SOLO+".epub":"shakespeare-folio.epub"));
+const ONLY=SOLO?[SOLO]:(arg("--only")||"").split(",").filter(Boolean);
 
 /* 1623 First Folio order (CLAUDE.md, Folio genres) */
 const FOLIO={
@@ -172,6 +174,7 @@ function main(){
 <p><b>The Argument.</b> After each scene: what happened, and the points to remember. Then the scene's words and the whole scene in modern English, to read straight through if you prefer.</p>
 <p>Use the Kindle's Go To menu for the contents: genre, play, act and scene.</p>
 <p class="small">Modern English, summaries and notes are from the Shakespeare Folio app, written fresh from the play texts. Original texts from Project Gutenberg.</p></section>`}];
+  if(SOLO){front.shift();front[0].body=front[0].body.replace(/<p>Each play follows[^]*?one tap away\.<\/p>/,"<p>The text is the original; the modern English is one tap away.</p>")}
   files.push(...front);
   files.push({name:"contents.xhtml",title:"Contents",body:null});
   const genres=[];
@@ -181,24 +184,26 @@ function main(){
     for(const id of ids){n++;if(ONLY.length&&!ONLY.includes(id))continue;
       const r=buildPlay(n,id);files.push(...r.files.slice(0,0));plays.push([id,r]);total+=r.speeches;gn.kids.push(r.nav)}
     if(!plays.length)continue;
-    files.push({name:gf,title:g,body:`<section class="gpage" epub:type="part"><p class="trule">❦</p><h1 id="${g}">${g}</h1><ol class="glist">${plays.map(([id,r])=>`<li><a href="${r.nav.href}">${esc(r.nav.label)}</a></li>`).join("")}</ol></section>`});
+    if(!SOLO)files.push({name:gf,title:g,body:`<section class="gpage" epub:type="part"><p class="trule">❦</p><h1 id="${g}">${g}</h1><ol class="glist">${plays.map(([id,r])=>`<li><a href="${r.nav.href}">${esc(r.nav.label)}</a></li>`).join("")}</ol></section>`});
     for(const [,r] of plays)files.push(...r.files);
-    navTop.push(gn);genres.push(gn)}
+    if(SOLO)navTop.push(...gn.kids);else navTop.push(gn);genres.push(gn)}
   const navList=(xs,d)=>`<ol>${xs.map(x=>`<li><a href="${x.href}">${esc(x.label)}</a>${x.kids&&x.kids.length?navList(x.kids,d+1):""}</li>`).join("")}</ol>`;
   const contents=`<section class="contents" epub:type="toc"><h2>Contents</h2>${genres.map(g=>`<h3><a href="${g.href}">${esc(g.label)}</a></h3><ol class="clist">${g.kids.map(p=>`<li><a href="${p.href}">${esc(p.label)}</a></li>`).join("")}</ol>`).join("")}</section>`;
-  files.find(f=>f.name==="contents.xhtml").body=contents;
+  const soloC=SOLO?`<section class="contents" epub:type="toc"><h2>Contents</h2>${navTop[0].kids.map(a=>`<h3><a href="${a.href}">${esc(a.label)}</a></h3><ol class="clist">${a.kids.map(x=>`<li><a href="${x.href}">${esc(x.label)}</a></li>`).join("")}</ol>`).join("")}</section>`:null;
+  files.find(f=>f.name==="contents.xhtml").body=soloC||contents;
   const navX=`<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">
 <head><meta charset="utf-8"/><title>Contents</title><link rel="stylesheet" type="text/css" href="folio.css"/></head>
 <body><nav epub:type="toc" id="toc"><h2>Contents</h2>${navList([{label:"How to read this edition",href:"howto.xhtml"},...navTop],0)}</nav>
 <nav epub:type="landmarks" hidden=""><ol><li><a epub:type="cover" href="cover.xhtml">Cover</a></li><li><a epub:type="toc" href="contents.xhtml">Contents</a></li><li><a epub:type="bodymatter" href="${navTop[0].kids[0].href}">Begin reading</a></li></ol></nav></body></html>`;
+  const BT=SOLO?navTop[0].label:"";
   /* NCX for older readers */
   let po=0,pn=0;const PO={};const ncxPts=(xs)=>xs.map(x=>{pn++;if(!PO[x.href])PO[x.href]=++po;return `<navPoint id="n${pn}" playOrder="${PO[x.href]}"><navLabel><text>${esc(x.label)}</text></navLabel><content src="${x.href}"/>${x.kids?ncxPts(x.kids):""}</navPoint>`}).join("");
-  const uid="urn:uuid:"+(()=>{const h=crypto.createHash("sha1").update("shakespeare-folio-kindle").digest("hex");return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`})();
-  const ncx=`<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="4"/></head><docTitle><text>Shakespeare: The Complete Plays</text></docTitle><navMap>${ncxPts([{label:"How to read this edition",href:"howto.xhtml"},...navTop])}</navMap></ncx>`;
+  const uid="urn:uuid:"+(()=>{const h=crypto.createHash("sha1").update("shakespeare-folio-kindle"+(SOLO?"-"+SOLO:"")).digest("hex");return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`})();
+  const ncx=`<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="4"/></head><docTitle><text>${SOLO?esc(BT):"Shakespeare: The Complete Plays"}</text></docTitle><navMap>${ncxPts([{label:"How to read this edition",href:"howto.xhtml"},...navTop])}</navMap></ncx>`;
   /* cover */
-  const bookCover=["cover.jpg","cover.png"].map(f=>path.join(HERE,f)).find(f=>fs.existsSync(f))||[path.join(HERE,"out","covers","book.jpg")].find(f=>fs.existsSync(f));
+  const bookCover=SOLO?[path.join(HERE,"out","covers",SOLO+".jpg")].find(f=>fs.existsSync(f)):["cover.jpg","cover.png"].map(f=>path.join(HERE,f)).find(f=>fs.existsSync(f))||[path.join(HERE,"out","covers","book.jpg")].find(f=>fs.existsSync(f));
   const media=[];
   if(bookCover){const ext=path.extname(bookCover).slice(1);media.push({id:"cover-image",href:"cover."+ext,type:ext==="png"?"image/png":"image/jpeg",data:fs.readFileSync(bookCover),props:"cover-image"});
     files.unshift({name:"cover.xhtml",title:"Cover",body:`<div class="bcov"><img src="cover.${ext}" alt="Cover"/></div>`,props:null,cover:true})}
@@ -212,7 +217,7 @@ function main(){
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="en">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="uid">${uid}</dc:identifier>
-<dc:title id="t">Shakespeare: The Complete Plays</dc:title>
+<dc:title id="t">${SOLO?esc(BT):"Shakespeare: The Complete Plays"}</dc:title>
 <meta refines="#t" property="title-type">main</meta>
 <dc:title id="st">with Modern English</dc:title>
 <meta refines="#st" property="title-type">subtitle</meta>
@@ -220,7 +225,7 @@ function main(){
 <dc:contributor>Shakespeare Folio</dc:contributor>
 <dc:language>en</dc:language>
 <dc:subject>Drama</dc:subject>
-<dc:description>All thirty-six plays of the 1623 First Folio, each speech with a tap-to-reveal modern English version, scene openers, summaries, glossary and key quotes.</dc:description>
+<dc:description>${SOLO?esc(BT)+", from the 1623 First Folio,":"All thirty-six plays of the 1623 First Folio,"} each speech with a tap-to-reveal modern English version, scene openers, summaries, glossary and key quotes.</dc:description>
 <meta property="dcterms:modified">${now}</meta>
 ${bookCover?'<meta name="cover" content="cover-image"/>':""}
 </metadata>
