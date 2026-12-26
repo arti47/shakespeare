@@ -6,7 +6,7 @@ Semver. Rules in `CLAUDE.md` → Versioning. Newest first.
 
 ### Added
 - Kindle edition builder `tools/kindle/`: all 36 plays in one EPUB 3 (Folio order, tap-for-modern-English pop-ups, scene openers and summaries, glossary, key quotes, cloth covers, new book cover). Not part of the app.
-- Kindle builder `--play <slug>`: one play as its own EPUB, with its cloth cover.
+- Kindle builder `--play <slug>`: one play as its own EPUB, with its cloth cover, or its own book cover from `art/<slug>.jpg` (King Lear has one).
 
 ## [5.4.1] — 2026-11-16
 

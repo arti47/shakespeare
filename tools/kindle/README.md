@@ -8,7 +8,7 @@ node tools/kindle/build.js    # out/shakespeare-folio.epub   (--out file.epub, -
 node tools/kindle/build.js --play king-lear   # out/king-lear.epub: one play as its own book
 ```
 
-- `--play <slug>`: one play as its own book: its cloth cover as the book cover, its title in the metadata, no book title page or genre page, contents = acts and scenes.
+- `--play <slug>`: one play as its own book: its book cover is `out/covers/<slug>-book.jpg` (from `art/<slug>.jpg`, TY's art, typeset by `covers.js` in the same style) or else its cloth cover; its title in the metadata, no book title page or genre page, contents = acts and scenes.
 - Order: 1623 Folio order, `FOLIO` in `build.js` (fails unless it matches `PLAYS`).
 - Each play: its cloth cover, title page, persons of the play (`STUDY.chars`, group + first sentence).
 - Each scene (one XHTML file): heading, location, "Before you read" (quiz question as Read to find out, speakers on stage, `EX.place`, story so far = previous scene's `key`, or `EX.intro[0]` for the first), the text, then The Argument (`sum` + `key`), Words in this scene (`STUDY.gloss`, first use in the scene), and the scene in modern English (`m`, split by `PARTS`).
